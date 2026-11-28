@@ -235,8 +235,9 @@ func addThread(s *server.MCPServer, t *string, c calls) {
 // addHistory wraps GET /messenger/v1/channels/{channelId}/logs, which is not in the public API docs.
 // It has no paging, so only the most recent size messages can be read.
 func addHistory(s *server.MCPServer, t *string, c calls) {
-	opts := []mcp.ToolOption{str("operation", true, "find_logs"), str("channelId", true), mcp.WithNumber("size", mcp.Description(fmt.Sprintf("number of most recent messages, 1~%d, default 50. No paging; older messages cannot be read", ms.MaxChannelLogsSize)))}
-	add(s, "dooray_messenger_channel_log_history", "Read the most recent messages of a channel or thread channel (unofficial endpoint)", opts, func(ctx context.Context, a map[string]any) (*mcp.CallToolResult, error) {
+	opts := []mcp.ToolOption{str("operation", true, "find_logs"), str("channelId", true), mcp.WithNumber("size", mcp.Description(fmt.Sprintf("number of most recent messages, 1~%d, default 50. To see more history, call again with a larger size", ms.MaxChannelLogsSize)))}
+	desc := fmt.Sprintf("Read the most recent messages of a channel or thread channel, newest first (unofficial endpoint). There is no paging: even when hasMore is true, messages older than the returned ones cannot be read. If you need more, call again with a larger size (max %d).", ms.MaxChannelLogsSize)
+	add(s, "dooray_messenger_channel_log_history", desc, opts, func(ctx context.Context, a map[string]any) (*mcp.CallToolResult, error) {
 		if e := op(a, "find_logs"); e != nil {
 			return bad(e)
 		}
