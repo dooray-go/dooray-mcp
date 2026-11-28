@@ -1,5 +1,11 @@
 # Changelog
 
+### 2026-11-28 — `bugfix/upgrade-mcp-go-cve`
+
+- `github.com/mark3labs/mcp-go`를 v0.47.0에서 v1.6.0으로 올려 GO-2026-6911(클라이언트 transport의 리다이렉트·SSE endpoint 검증 누락으로 인한 SSRF·자격 증명 유출)을 해소했습니다. 이 서버는 stdio 서버 기능만 사용해 해당 코드를 호출하지 않지만, 의존성에서 취약 버전을 제거했습니다.
+- mcp-go v1.6.0이 끌어오는 `golang.org/x/text`를 v0.44.0으로 올려 GO-2026-6629·GO-2026-5970도 함께 해소했습니다.
+- 검증: `govulncheck` 결과 취약점 0건, 전체 단위 테스트·vet·race 검사, 업그레이드 전후 동일한 도구 39개 노출, MCP stdio `tools/call`을 통한 실제 채널 메시지 조회를 통과했습니다.
+
 ### 2026-11-28 — `feature/readme-install-after-features`
 
 - README에서 설치하기·토큰 발급·설정하기 섹션을 주요 기능 바로 다음으로 옮겨, 처음 보는 사용자가 설치부터 설정까지 이어서 따라 할 수 있게 했습니다.
