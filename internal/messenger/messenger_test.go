@@ -227,3 +227,81 @@ func TestDirectMessageMissingArgumentsReturnErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestChannelHistoryForwardsArgumentsAndSize(t *testing.T) {
+	cases := []struct {
+		name    string
+		size    any
+		want    int
+		isError bool
+	}{
+		{"default", nil, 0, false},
+		{"number", float64(200), 200, false},
+		{"string", "3", 3, false},
+		{"max", float64(ms.MaxChannelLogsSize), ms.MaxChannelLogsSize, false},
+		{"zero", float64(0), -1, true},
+		{"over", float64(ms.MaxChannelLogsSize + 1), -1, true},
+		{"fraction", 1.5, -1, true},
+		{"text", "many", -1, true},
+		{"bool", true, -1, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			s := mcptest.NewServer()
+			token := "token"
+			got := -1
+			register(s, &token, calls{history: func(ctx context.Context, gotToken, ch string, size int) (*mm.ListChannelLogsResponse, error) {
+				if ctx != t.Context() || gotToken != "token" || ch != "c1" {
+					t.Fatalf("token=%s ch=%s", gotToken, ch)
+				}
+				got = size
+				return &mm.ListChannelLogsResponse{Header: model.ResponseHeader{IsSuccessful: true}, RawJSON: `{"result":[],"hasMore":false}`}, nil
+			}})
+			args := map[string]any{"operation": "find_logs", "channelId": "c1"}
+			if tc.size != nil {
+				args["size"] = tc.size
+			}
+			res, err := s.ListTools()["dooray_messenger_channel_log_history"].Handler(t.Context(), mcp.CallToolRequest{Params: mcp.CallToolParams{Arguments: args}})
+			if err != nil || res.IsError != tc.isError || got != tc.want {
+				t.Fatalf("res=%+v err=%v size=%d", res, err, got)
+			}
+			if !tc.isError && res.Content[0].(mcp.TextContent).Text != `{"result":[],"hasMore":false}` {
+				t.Fatal("raw JSON lost")
+			}
+		})
+	}
+}
+
+func TestChannelHistoryRejectsBadInputAndSurfacesFailures(t *testing.T) {
+	cases := []struct {
+		name  string
+		args  map[string]any
+		token string
+		resp  *mm.ListChannelLogsResponse
+		err   error
+		calls int
+	}{
+		{"operation", map[string]any{"operation": "update_log", "channelId": "c1"}, "token", nil, nil, 0},
+		{"channel", map[string]any{"operation": "find_logs"}, "token", nil, nil, 0},
+		{"channel path", map[string]any{"operation": "find_logs", "channelId": "c1/../x"}, "token", nil, nil, 0},
+		{"token", map[string]any{"operation": "find_logs", "channelId": "c1"}, " ", nil, nil, 0},
+		{"transport", map[string]any{"operation": "find_logs", "channelId": "c1"}, "token", nil, errors.New("down"), 1},
+		{"nil", map[string]any{"operation": "find_logs", "channelId": "c1"}, "token", nil, nil, 1},
+		{"rejected", map[string]any{"operation": "find_logs", "channelId": "c1"}, "token", &mm.ListChannelLogsResponse{Header: model.ResponseHeader{ResultMessage: "denied"}}, nil, 1},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			s := mcptest.NewServer()
+			token := tc.token
+			n := 0
+			register(s, &token, calls{history: func(context.Context, string, string, int) (*mm.ListChannelLogsResponse, error) {
+				n++
+				return tc.resp, tc.err
+			}})
+			res, err := s.ListTools()["dooray_messenger_channel_log_history"].Handler(t.Context(), mcp.CallToolRequest{Params: mcp.CallToolParams{Arguments: tc.args}})
+			if err != nil || !res.IsError || n != tc.calls {
+				t.Fatalf("res=%+v err=%v calls=%d", res, err, n)
+			}
+		})
+	}
+}

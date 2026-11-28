@@ -1,5 +1,18 @@
 # Changelog
 
+### 2026-11-28 — `release/v1.6.0`
+
+- MCP initialize 서버 버전을 `1.6.0`으로 올렸습니다.
+- `dooray-sdk` v0.10.0 기반의 채널 최근 메시지 조회 도구 `dooray_messenger_channel_log_history`를 포함합니다.
+- 검증: 릴리스 브랜치에서 전체 단위 테스트·vet·race 검사·모듈 정합성 검사와 macOS·Linux·Windows 크로스 빌드를 통과했습니다.
+
+### 2026-11-28 — `feature/messenger-channel-history`
+
+- `dooray-sdk`를 v0.10.0으로 올리고, SDK `GetChannelLogs`로 채널·스레드 채널의 최근 메시지를 조회하는 `dooray_messenger_channel_log_history` 도구(`find_logs`)를 추가했습니다.
+- `size`는 1~1000이며 생략하면 서버 기본값 50건을 반환합니다. 공식 API 문서에 없는 `GET /messenger/v1/channels/{channelId}/logs`를 사용하며 페이징이 없어 최근 `size`건만 조회할 수 있습니다. 응답의 `hasMore`로 더 오래된 메시지 존재 여부를 알 수 있습니다.
+- PR #8의 제안을 바탕으로, 직접 HTTP 호출 대신 SDK를 거치도록 구현해 타임아웃·상태 코드 처리를 다른 메신저 도구와 맞췄습니다.
+- 검증: 전체 단위 테스트·vet과 MCP stdio `tools/call`을 통한 실제 채널 메시지 조회(기본값·숫자·문자열 `size`, 범위 밖 `size` 거부, 존재하지 않는 채널 오류)를 통과했습니다.
+
 ### 2026-09-19 — `release/v1.5.0`
 
 - `1.5.0-beta.2`에서 정식 `1.5.0`으로 승격하고 MCP initialize 서버 버전을 갱신했습니다.
