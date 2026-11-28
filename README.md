@@ -14,7 +14,7 @@ Dooray! 를 Claude 등 MCP 호환 AI 클라이언트에서 사용할 수 있도�
 | 메신저 | 참여 중인 채널 조회·채널 생성 | `dooray_messenger_channels`, `dooray_messenger_channel` |
 | 메신저 | 채널 멤버 참여·퇴장 | `dooray_messenger_channel_members` |
 | 메신저 | 채널 메시지 전송·수정·삭제·답글 | `dooray_messenger_channel_message`, `dooray_messenger_channel_log` |
-| 메신저 | 채널 최근 메시지 조회 | `dooray_messenger_channel_log_history` |
+| 메신저 | 채널 최근 메시지 조회 (비공식)| `dooray_messenger_channel_log_history` |
 | 메신저 | 새 메시지 또는 기존 메시지에서 스레드 생성 | `dooray_messenger_channel_thread` |
 | 캘린더 | 내 캘린더 목록 조회 | `dooray_calendar_calendars` |
 | 캘린더 | 기간별 일정 조회 | `dooray_calendar_events` |
@@ -42,6 +42,122 @@ Dooray! 를 Claude 등 MCP 호환 AI 클라이언트에서 사용할 수 있도�
 | 기타 | 현재 시각 조회 | `os` |
 
 반복 일정은 `daily / weekly / monthly / yearly` 주기, interval, 종료일, 요일/일자 지정까지 지원합니다.
+
+## 설치하기
+
+### Homebrew (macOS / Linux)
+
+```bash
+brew tap dooray-go/tap
+brew install dooray-mcp
+```
+
+설치 후 `dooray-mcp` 명령어를 사용할 수 있습니다.
+
+### 직접 다운로드
+
+릴리즈 페이지에서 PC 아키텍처에 해당하는 바이너리를 다운로드 합니다.
+
+* https://github.com/dooray-go/dooray_mcp/releases
+
+### 소스에서 빌드
+
+Go 1.26 이상이 필요합니다.
+
+```bash
+git clone https://github.com/dooray-go/dooray_mcp.git
+cd dooray_mcp
+
+# 현재 플랫폼용 빌드
+go build -o dist/dooray-mcp ./cmd/dooray-mcp
+
+# 또는 모든 플랫폼용 크로스 컴파일
+make build-all
+```
+
+`make build-all` 실행 시 `dist/` 디렉터리에 다음 바이너리가 생성됩니다.
+
+* `dooray.darwin.amd64`, `dooray.darwin.arm64`
+* `dooray.linux.amd64`
+* `dooray.windows.amd64.exe`
+
+## Dooray 개인 인증 토큰 발급
+
+1. Dooray! 웹에서 **개인설정 > API > 개인 인증 토큰** 메뉴로 이동합니다.
+2. 새 토큰을 생성하고 복사해 둡니다. (토큰은 한 번만 노출됩니다.)
+3. 아래 설정에서 `{개인토큰}` 자리에 이 값을 입력합니다.
+
+## 설정하기
+
+### Claude Desktop 에서 사용하기
+
+1. MCP 를 지원하는 Claude.ai 데스크탑 애플리케이션을 설치합니다. → https://claude.ai/download
+2. `claude_desktop_config.json` 설정 파일을 엽니다. 앱의 **설정 > 개발자 > 설정 편집** 메뉴로 열 수 있고(메뉴 이름은 앱 버전에 따라 다를 수 있습니다), 아래 경로의 파일을 직접 열어도 됩니다. 파일이 없으면 새로 만듭니다.
+   * macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+   * Windows: `%APPDATA%\Claude\claude_desktop_config.json`
+
+3. `claude_desktop_config.json` 을 다음과 같이 편집합니다.
+
+```json
+{
+  "mcpServers": {
+    "dooray": {
+      "command": "dooray-mcp",
+      "args": [
+        "--token",
+        "{개인토큰}"
+      ]
+    }
+  },
+  "globalShortcut": ""
+}
+```
+
+> Homebrew 로 설치한 경우 `dooray-mcp` 를 그대로 사용합니다. 직접 다운로드한 경우 바이너리의 전체 경로를 입력하세요.
+> 예: `"/Users/me/bin/dooray.darwin.arm64"`
+
+4. Claude Desktop 을 재시작하면 Dooray 도구가 인식됩니다.
+
+### Claude Code (CLI) 에서 사용하기
+
+Claude Code 에 MCP 서버로 등록하면 터미널에서 바로 Dooray 기능을 사용할 수 있습니다.
+
+1. 프로젝트 단위 등록
+
+```bash
+claude mcp add dooray -- dooray-mcp --token {개인토큰}
+```
+
+2. 전역으로 등록
+
+```bash
+claude mcp add --scope user dooray -- dooray-mcp --token {개인토큰}
+```
+
+3. 등록 확인
+
+```bash
+claude mcp list
+```
+
+4. 사용 예
+
+```bash
+claude "오늘 내 캘린더 일정을 알려줘"
+```
+
+### Codex에서 사용하기 (로컬 빌드)
+
+저장소 루트에서 `go build -o dist/dooray-mcp ./cmd/dooray-mcp`로 빌드합니다. 같은 디렉터리의 `.dooray-token` 파일에 개인 토큰만 저장하세요. 이 파일은 Git에서 제외됩니다.
+
+아래 `/absolute/path/dooray_mcp`를 실제 저장소 경로로 바꿔 등록합니다.
+
+```bash
+codex mcp add dooray-local -- /bin/sh -c 'token=$(cat "/absolute/path/dooray_mcp/.dooray-token") || exit 1; exec "/absolute/path/dooray_mcp/dist/dooray-mcp" --token "$token"'
+codex mcp get dooray-local
+```
+
+Codex의 새 세션에서 도구를 사용합니다. 코드 변경 후 같은 경로에 다시 빌드하고 MCP 서버를 재시작하면 변경 사항이 적용됩니다.
 
 ## 이렇게 활용할 수 있습니다
 
@@ -163,122 +279,6 @@ Dooray-잘쓰자 프로젝트에서 이번 주 마감인 내 업무를 찾아줘
 
 삭제·메시지 전송·일정 및 업무 등록처럼 Dooray 데이터를 변경하는 요청에는 대상과 내용을 구체적으로 적는 것이 좋습니다. 예를 들어 “방금 조회한 일정 중 ID가 …인 일정만 삭제해 줘”처럼 요청하면 다른 항목을 잘못 변경할 가능성을 줄일 수 있습니다.
 
-## 설치하기
-
-### Homebrew (macOS / Linux)
-
-```bash
-brew tap dooray-go/tap
-brew install dooray-mcp
-```
-
-설치 후 `dooray-mcp` 명령어를 사용할 수 있습니다.
-
-### 직접 다운로드
-
-릴리즈 페이지에서 PC 아키텍처에 해당하는 바이너리를 다운로드 합니다.
-
-* https://github.com/dooray-go/dooray_mcp/releases
-
-### 소스에서 빌드
-
-Go 1.26 이상이 필요합니다.
-
-```bash
-git clone https://github.com/dooray-go/dooray_mcp.git
-cd dooray_mcp
-
-# 현재 플랫폼용 빌드
-go build -o dist/dooray-mcp ./cmd/dooray-mcp
-
-# 또는 모든 플랫폼용 크로스 컴파일
-make build-all
-```
-
-`make build-all` 실행 시 `dist/` 디렉터리에 다음 바이너리가 생성됩니다.
-
-* `dooray.darwin.amd64`, `dooray.darwin.arm64`
-* `dooray.linux.amd64`
-* `dooray.windows.amd64.exe`
-
-## Dooray 개인 인증 토큰 발급
-
-1. Dooray! 웹에서 **개인설정 > API > 개인 인증 토큰** 메뉴로 이동합니다.
-2. 새 토큰을 생성하고 복사해 둡니다. (토큰은 한 번만 노출됩니다.)
-3. 아래 설정에서 `{개인토큰}` 자리에 이 값을 입력합니다.
-
-## 설정하기
-
-### Claude Desktop 에서 사용하기
-
-1. MCP 를 지원하는 Claude.ai 데스크탑 애플리케이션을 설치합니다. → https://claude.ai/download
-2. Claude.ai 데스크탑 애플리케이션에서 **설정 > 개발자 > 설정 편집** 을 선택합니다.
-
-   ![img.png](img.png)
-
-3. `claude_desktop_config.json` 을 다음과 같이 편집합니다.
-
-```json
-{
-  "mcpServers": {
-    "dooray": {
-      "command": "dooray-mcp",
-      "args": [
-        "--token",
-        "{개인토큰}"
-      ]
-    }
-  },
-  "globalShortcut": ""
-}
-```
-
-> Homebrew 로 설치한 경우 `dooray-mcp` 를 그대로 사용합니다. 직접 다운로드한 경우 바이너리의 전체 경로를 입력하세요.
-> 예: `"/Users/me/bin/dooray.darwin.arm64"`
-
-4. Claude Desktop 을 재시작하면 Dooray 도구가 인식됩니다.
-
-### Claude Code (CLI) 에서 사용하기
-
-Claude Code 에 MCP 서버로 등록하면 터미널에서 바로 Dooray 기능을 사용할 수 있습니다.
-
-1. 프로젝트 단위 등록
-
-```bash
-claude mcp add dooray -- dooray-mcp --token {개인토큰}
-```
-
-2. 전역으로 등록
-
-```bash
-claude mcp add --scope user dooray -- dooray-mcp --token {개인토큰}
-```
-
-3. 등록 확인
-
-```bash
-claude mcp list
-```
-
-4. 사용 예
-
-```bash
-claude "오늘 내 캘린더 일정을 알려줘"
-```
-
-### Codex에서 사용하기 (로컬 빌드)
-
-저장소 루트에서 `go build -o dist/dooray-mcp ./cmd/dooray-mcp`로 빌드합니다. 같은 디렉터리의 `.dooray-token` 파일에 개인 토큰만 저장하세요. 이 파일은 Git에서 제외됩니다.
-
-아래 `/absolute/path/dooray_mcp`를 실제 저장소 경로로 바꿔 등록합니다.
-
-```bash
-codex mcp add dooray-local -- /bin/sh -c 'token=$(cat "/absolute/path/dooray_mcp/.dooray-token") || exit 1; exec "/absolute/path/dooray_mcp/dist/dooray-mcp" --token "$token"'
-codex mcp get dooray-local
-```
-
-Codex의 새 세션에서 도구를 사용합니다. 코드 변경 후 같은 경로에 다시 빌드하고 MCP 서버를 재시작하면 변경 사항이 적용됩니다.
-
 ## 사용 예시
 
 ### 메신저
@@ -325,7 +325,19 @@ Codex의 새 세션에서 도구를 사용합니다. 코드 변경 후 같은 �
 방금 조회한 스크럼 일정만 삭제해줘.
 ```
 
-![img_1.png](img_1.png)
+대화 예시: 일정 등록을 요청하면 Claude가 캘린더를 확인한 뒤 일정을 등록하고 결과를 알려 줍니다.
+
+```text
+사용자: 내일 아침 9시에 자유수영할 예정이야. 두시간 일정 등록해줘
+
+Claude: (dooray_calendar_calendars 로 캘린더 목록 확인 → 기본 캘린더 선택)
+        (dooray_calendar_post_event 로 일정 등록)
+        일정이 등록되었습니다.
+        - 일정: 자유수영
+        - 날짜: 내일
+        - 시간: 오전 9:00 - 11:00 (2시간)
+        - 캘린더: 기본 캘린더
+```
 
 ### 업무 / 프로젝트
 

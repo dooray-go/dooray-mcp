@@ -1,5 +1,10 @@
 # Changelog
 
+### 2026-11-28 — `feature/readme-install-after-features`
+
+- README에서 설치하기·토큰 발급·설정하기 섹션을 주요 기능 바로 다음으로 옮겨, 처음 보는 사용자가 설치부터 설정까지 이어서 따라 할 수 있게 했습니다.
+- 낡은 Claude Desktop 설정 화면 스크린샷을 macOS·Windows 설정 파일 경로 안내로, 일정 등록 대화 스크린샷을 텍스트 대화 예시로 바꾸고 이미지 파일(`img.png`, `img_1.png`)을 삭제했습니다.
+
 ### 2026-11-28 — `release/v1.6.1`
 
 - MCP initialize 서버 버전을 `1.6.1`로 올렸습니다.
