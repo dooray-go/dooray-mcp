@@ -3,6 +3,7 @@ package messenger
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 
 	ms "github.com/dooray-go/dooray-sdk/openapi/messenger"
@@ -22,11 +23,12 @@ type calls struct {
 	reply         func(context.Context, string, string, string, string) (*mm.SendMessageResponse, error)
 	thread        func(context.Context, string, string, mm.CreateAndSendThreadRequest) (*mm.SendMessageResponse, error)
 	threadFromLog func(context.Context, string, string, string, string) (*mm.SendMessageResponse, error)
+	history       func(context.Context, string, string, int) (*mm.ListChannelLogsResponse, error)
 }
 
 func Tools(s *server.MCPServer, token *string) {
 	c := ms.NewDefaultMessenger()
-	register(s, token, calls{c.DirectSendContext, c.GetChannelsContext, c.CreateChannelContext, c.JoinChannelMembersContext, c.LeaveChannelMembersContext, c.SendMessageContext, c.UpdateChannelLogContext, c.DeleteChannelLogContext, c.ReplyChannelLogContext, c.CreateAndSendThreadContext, c.CreateAndSendThreadFromLogContext})
+	register(s, token, calls{c.DirectSendContext, c.GetChannelsContext, c.CreateChannelContext, c.JoinChannelMembersContext, c.LeaveChannelMembersContext, c.SendMessageContext, c.UpdateChannelLogContext, c.DeleteChannelLogContext, c.ReplyChannelLogContext, c.CreateAndSendThreadContext, c.CreateAndSendThreadFromLogContext, c.GetChannelLogsContext})
 }
 
 func register(s *server.MCPServer, token *string, c calls) {
@@ -147,6 +149,7 @@ func register(s *server.MCPServer, token *string, c calls) {
 	})
 	addLog(s, token, c)
 	addThread(s, token, c)
+	addHistory(s, token, c)
 }
 
 func addLog(s *server.MCPServer, t *string, c calls) {
@@ -229,6 +232,33 @@ func addThread(s *server.MCPServer, t *string, c calls) {
 	})
 }
 
+// addHistory wraps GET /messenger/v1/channels/{channelId}/logs, which is not in the public API docs.
+// It has no paging, so only the most recent size messages can be read.
+func addHistory(s *server.MCPServer, t *string, c calls) {
+	opts := []mcp.ToolOption{str("operation", true, "find_logs"), str("channelId", true), mcp.WithNumber("size", mcp.Description(fmt.Sprintf("number of most recent messages, 1~%d, default 50. No paging; older messages cannot be read", ms.MaxChannelLogsSize)))}
+	add(s, "dooray_messenger_channel_log_history", "Read the most recent messages of a channel or thread channel (unofficial endpoint)", opts, func(ctx context.Context, a map[string]any) (*mcp.CallToolResult, error) {
+		if e := op(a, "find_logs"); e != nil {
+			return bad(e)
+		}
+		ch, e := id(a, "channelId")
+		if e != nil {
+			return bad(e)
+		}
+		size, e := count(a, "size", ms.MaxChannelLogsSize)
+		if e != nil {
+			return bad(e)
+		}
+		if e = tok(t); e != nil {
+			return bad(e)
+		}
+		r, e := c.history(ctx, *t, ch, size)
+		if r == nil {
+			return result(e, false, "", "", false)
+		}
+		return result(e, true, r.RawJSON, r.Header.ResultMessage, r.Header.IsSuccessful)
+	})
+}
+
 func add(s *server.MCPServer, name, desc string, opts []mcp.ToolOption, h func(context.Context, map[string]any) (*mcp.CallToolResult, error)) {
 	tool := mcp.NewTool(name, append([]mcp.ToolOption{mcp.WithDescription(desc)}, opts...)...)
 	s.AddTool(tool, func(ctx context.Context, r mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -292,6 +322,34 @@ func id(a map[string]any, k string) (string, error) {
 		return "", fmt.Errorf("%s must be a single ID", k)
 	}
 	return v, nil
+}
+
+// count returns 0 when k is absent so the SDK omits it and the server default applies.
+func count(a map[string]any, k string, max int) (int, error) {
+	raw, ok := a[k]
+	if !ok || raw == nil {
+		return 0, nil
+	}
+	var n int
+	switch v := raw.(type) {
+	case float64:
+		n = int(v)
+		if float64(n) != v {
+			return 0, fmt.Errorf("%s must be an integer", k)
+		}
+	case string:
+		x, err := strconv.Atoi(strings.TrimSpace(v))
+		if err != nil {
+			return 0, fmt.Errorf("%s must be an integer", k)
+		}
+		n = x
+	default:
+		return 0, fmt.Errorf("%s must be an integer", k)
+	}
+	if n < 1 || n > max {
+		return 0, fmt.Errorf("%s must be between 1 and %d", k, max)
+	}
+	return n, nil
 }
 func array(a map[string]any, k string) ([]string, error) {
 	raw, ok := a[k]
