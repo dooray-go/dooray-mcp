@@ -1,5 +1,12 @@
 # Changelog
 
+### 2026-11-28 — `release/v1.6.2`
+
+- MCP initialize 서버 버전을 `1.6.2`로 올렸습니다.
+- `mcp-go` v1.6.0·`golang.org/x/text` v0.44.0 업그레이드로 GO-2026-6911·GO-2026-6629·GO-2026-5970을 해소한 의존성 보안 수정을 포함합니다.
+- README 설치·설정 섹션 재배치와 스크린샷의 텍스트 전환을 포함합니다.
+- 검증: 릴리스 브랜치에서 `govulncheck` 취약점 0건, 전체 단위 테스트·vet·race 검사·모듈 정합성 검사와 macOS·Linux·Windows 크로스 빌드를 통과했습니다.
+
 ### 2026-11-28 — `bugfix/upgrade-mcp-go-cve`
 
 - `github.com/mark3labs/mcp-go`를 v0.47.0에서 v1.6.0으로 올려 GO-2026-6911(클라이언트 transport의 리다이렉트·SSE endpoint 검증 누락으로 인한 SSRF·자격 증명 유출)을 해소했습니다. 이 서버는 stdio 서버 기능만 사용해 해당 코드를 호출하지 않지만, 의존성에서 취약 버전을 제거했습니다.
