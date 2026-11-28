@@ -1,5 +1,16 @@
 # Changelog
 
+### 2026-11-28 — `release/v1.6.1`
+
+- MCP initialize 서버 버전을 `1.6.1`로 올렸습니다.
+- `dooray_messenger_channel_log_history` 도구 설명에 페이징이 없다는 점과 더 필요하면 `size`를 늘려 다시 호출하라는 안내를 포함합니다.
+- 검증: 릴리스 브랜치에서 전체 단위 테스트·vet·race 검사·모듈 정합성 검사와 macOS·Linux·Windows 크로스 빌드를 통과했습니다.
+
+### 2026-11-28 — `feature/clarify-log-history-paging`
+
+- `dooray_messenger_channel_log_history` 도구 설명에 페이징이 없어 `hasMore`가 true여도 더 이전 메시지는 읽을 수 없고, 더 필요하면 `size`를 늘려(최대 1000) 다시 호출하라는 안내를 추가했습니다. 에이전트가 이전 메시지를 찾으려고 반복 호출하던 문제를 줄이기 위한 변경입니다.
+- 검증: 전체 단위 테스트·vet과 MCP stdio `tools/list`로 도구·`size` 설명이 그대로 노출되는지 확인했습니다.
+
 ### 2026-11-28 — `release/v1.6.0`
 
 - MCP initialize 서버 버전을 `1.6.0`으로 올렸습니다.
